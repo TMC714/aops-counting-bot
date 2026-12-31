@@ -1,0 +1,35 @@
+name: Run Counting Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'
+
+concurrency:
+  group: aops-counting-bot
+  cancel-in-progress: true
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - name: Download repository code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm install
+          npx playwright install chromium --with-deps
+
+      - name: Start Counting Bot
+        env:
+          AOPS_USERNAME: ${{ secrets.AOPS_USERNAME }}
+          AOPS_PASSWORD: ${{ secrets.AOPS_PASSWORD }}
+          AOPS_THREAD_URL: ${{ secrets.AOPS_THREAD_URL }}
+        run: node bot.js
