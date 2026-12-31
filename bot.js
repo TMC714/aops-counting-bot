@@ -1,9 +1,9 @@
 const { chromium } = require('playwright');
 
-const USERNAME = process.env.AOPS_USERNAME;
-const PASSWORD = process.env.AOPS_PASSWORD;
+const AOPS_SID = process.env.AOPS_SID;
 const THREAD_URL = process.env.AOPS_THREAD_URL;
 
+// Run for 5 hours and 50 minutes, then exit cleanly before GitHub's 6-hour limit
 const MAX_RUNTIME_MS = (5 * 60 + 50) * 60 * 1000;
 
 (async () => {
@@ -11,38 +11,35 @@ const MAX_RUNTIME_MS = (5 * 60 + 50) * 60 * 1000;
   const context = await browser.newContext({
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
   });
-  const page = await context.newPage();
 
+  // Inject your active platsessionid cookie directly
+  await context.addCookies([
+    {
+      name: 'platsessionid',
+      value: AOPS_SID.trim(),
+      domain: '.artofproblemsolving.com',
+      path: '/'
+    }
+  ]);
+
+  const page = await context.newPage();
   page.on('console', msg => console.log('[BOT LOG]', msg.text()));
 
-  console.log('1. Opening AoPS...');
-  await page.goto('https://artofproblemsolving.com', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(3000);
-
-  console.log('2. Clicking Sign In...');
-  const signInBtn = page.locator('.login-link, a:has-text("Sign In"), .aops-bar-login').first();
-  if (await signInBtn.isVisible()) {
-    await signInBtn.click();
-    await page.waitForTimeout(1500);
-  }
-
-  console.log('3. Entering credentials...');
-  await page.fill('input[name="username"]', USERNAME);
-  await page.fill('input[name="password"]', PASSWORD);
-  await page.click('button[type="submit"], input[type="submit"], .login-submit');
+  console.log('1. Navigating directly to counting thread with session cookie...');
+  await page.goto(THREAD_URL, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(5000);
 
-  console.log('4. Navigating to counting thread...');
-  await page.goto(THREAD_URL, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(4000);
-
+  // Dismiss any AoPS welcome/announcement popup if present
   const modalBtn = page.locator('.aops-modal-btn.btn.btn-primary').first();
   if (await modalBtn.isVisible()) {
     await modalBtn.click();
     await page.waitForTimeout(1000);
   }
 
-  console.log('5. Injecting Mango247 counting bot...');
+  const pageTitle = await page.title();
+  console.log('2. Loaded page:', pageTitle);
+
+  console.log('3. Injecting Mango247 counting bot...');
   await page.evaluate(() => {
     var lastNumberFound = 0, isPaused = false, isPosting = false;
     const POST_INTERVAL_MS = 27000;
@@ -135,7 +132,7 @@ const MAX_RUNTIME_MS = (5 * 60 + 50) * 60 * 1000;
         submitBtn.click();
         console.log("Successfully submitted: " + nextNum);
       } else {
-        console.log("Submit button disabled or textarea missing (check login/CAPTCHA).");
+        console.log("Submit button disabled or textarea missing.");
       }
       isPosting = false;
     }
