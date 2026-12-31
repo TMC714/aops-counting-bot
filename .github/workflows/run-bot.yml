@@ -29,7 +29,6 @@ jobs:
 
       - name: Start Counting Bot
         env:
-          AOPS_USERNAME: ${{ secrets.AOPS_USERNAME }}
-          AOPS_PASSWORD: ${{ secrets.AOPS_PASSWORD }}
+          AOPS_SID: ${{ secrets.AOPS_SID }}
           AOPS_THREAD_URL: ${{ secrets.AOPS_THREAD_URL }}
         run: node bot.js
